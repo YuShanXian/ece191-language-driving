@@ -72,7 +72,7 @@ def turnaround(scene, state, reverse_route):
                 tag='RECOVERY_'+key
                 route['movements']=[dict(connector=tag,source=state.get('node_id'),target=key,
                     action='u_turn',road_bend=False,start=0,end=length)]+route.get('movements',[])
-                route['permitted_maneuver']=tag
+                route['authorized_maneuver']=tag
                 route['geometry_source']='recovery_turn'
                 # No extra junction turn may hide in the continuation.
                 from .intent import validate_intent

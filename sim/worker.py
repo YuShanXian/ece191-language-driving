@@ -14,12 +14,20 @@ for line in sys.stdin:
         with contextlib.redirect_stdout(sys.stderr):
             op = request.get("op")
             if op == "scene":
-                scene = get_scene(int(request["scene"]))
+                scene = get_scene(int(request["scene"]), request.get('mode', 'safe'))
+                from engine.test_starts import start as test_start
+                from engine import places
                 result = {
                     "scene": scene.number,
+                    "mode": scene.mode,
                     "roads": scene.roads,
-                    "start": {"xy": [0, 0], "heading": 0, "speed": 0},
+                    "start": test_start(scene,request.get('start')),
                     "node_count": len(scene.nodes),
+                    # v50: names of the big places, printed on the map. v53: in safe mode each carries its id and is a
+                    # pin that can be clicked to drive there; exploration mode plans no places, so there they are names only.
+                    "places": [p if scene.mode == "safe" else {k: v for k, v in p.items() if k != "id"} for p in places.labels(scene)],
+                    # v52: every place a route can end at, for the destination list (safe mode plans places; exploration does not)
+                    "destinations": places.catalog(scene) if scene.mode == "safe" else [],
                 }
             elif op == "normalize":
                 # Provider timing is transport metadata, not part of the instruction contract.

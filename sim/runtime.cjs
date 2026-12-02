@@ -28,6 +28,10 @@ function pythonCommand(script, args = []) {
   for (const name of ['ECE191_CODEX', 'ECE191_CLAUDE', 'ECE191_GEMINI', 'ECE191_AGY']) {
     if (env[name]) values.push(`${name}=${wslPath(env[name])}`);
   }
+  // Planner settings that are plain values, not paths.
+  for (const name of ['ECE191_PLACE_LOCATOR', 'DETOUR_SLACK']) {
+    if (env[name]) values.push(`${name}=${env[name]}`);
+  }
   return {file: command[0], args: [...command.slice(1, boundary + 1), 'env',
     'PYTHONDONTWRITEBYTECODE=1', 'PYTHONIOENCODING=utf-8', ...values,
     ...command.slice(boundary + 1), '-B', wslPath(script), ...args], env};

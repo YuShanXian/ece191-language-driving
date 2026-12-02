@@ -5,4 +5,5 @@ shapely>=2.0,<3
 geopandas>=1.0,<2
 pyproj>=3.6,<4
 scipy>=1.11,<2
-# Optional browser recorder: install playwright separately, into your local env.
+# Optional browser check (sim/tests/browser/smoke.cjs): Playwright for Node, installed separately.
+# Only evaluation/doplan/src/parse_batch.py (batch parsing with a provider CLI) also needs: jsonschema>=4,<5

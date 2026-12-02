@@ -90,7 +90,7 @@ def turn(scene, state, action):
                 route = assemble_tail(scene, required, tail, state)
             except ValueError:
                 continue
-            route["permitted_maneuver"] = connector
+            route["authorized_maneuver"] = connector
             route["geometry_source"] = "inferred_connector" if connector.startswith("J_") else "mapped_connector"
             return route, float(begin), float(completion), connector
         approach.append((key, start, end))

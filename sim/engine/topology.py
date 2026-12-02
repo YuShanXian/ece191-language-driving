@@ -40,6 +40,7 @@ class RoadTopology:
         self.forward = {}
         group_exits = {}
         group_targets = {}
+        sideways = []
         for key, node in graph.nodes.items():
             if node.kind != 'lane':
                 continue
@@ -75,6 +76,7 @@ class RoadTopology:
                     move = Movement(key, connector, target, direction(angle), angle, lateral, rank, bend)
                     # A straight edge must not quietly substitute a lane change.
                     if move.action == 'go_straight' and abs(lateral) > 2.2 and rank > 0:
+                        sideways.append(move)
                         continue
                     movements.append(move)
                     self.by_connector[connector] = move
@@ -100,6 +102,17 @@ class RoadTopology:
                 nearest = min(abs(m.lateral) for m in straight)
                 straight = [m for m in straight if abs(m.lateral) <= nearest + 1.5]
             self.forward[key] = [m.connector for m in straight]
+
+        # v53: a mapped connector that runs straight on but comes out a lane to the side (the road gains a lane
+        # inside the intersection) is left out above, so that going straight never changes lanes by itself. Some
+        # lanes have no other mapped way in: a kerb-side pocket lane that begins in the intersection. For those
+        # the connector is kept here, apart from every lane query: only a trip to a place may take it
+        # (safe_task._branch_edges), as the declared step it is.
+        entered = {m.target for moves in self.by_lane.values() for m in moves}
+        self.side_entries = {}
+        for move in sideways:
+            if move.target not in entered:
+                self.side_entries.setdefault(move.source, []).append(move)
 
         # Reverse is a lane query, not a traversal of the vehicle's history.
         # Resolve the incoming correspondence independently: at a merge, a
@@ -201,7 +214,7 @@ class RoadTopology:
         return matches
 
     def corridor(self, key, start=0, limit=2800):
-        """Follow a lane without permitting a turn or revisiting a node."""
+        """Follow a lane without authorizing a turn or revisiting a node."""
         seen = set()
         distance = 0.0
         while key not in seen and distance < limit:

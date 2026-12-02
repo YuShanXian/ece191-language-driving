@@ -48,6 +48,14 @@ def validate_stage(value):
         "properties": {
             **schema["properties"],
             "speed_delta_mps": {"type": "number", "minimum": 0, "maximum": 15},
+            # v49 language policy: what was assumed or skipped, and why a stage is held.
+            "notes": {"type": "array", "items": {"type": "string"}},
+            "held_reason": {"type": "string"},
+            # v50 places: the phrase that names a mapped place, and what it does in this step.
+            "place_text": {"type": "string"},
+            "place_role": {"type": "string", "enum": ["destination", "into", "pass", "at"]},
+            # v52 destination list: the one place chosen from the list (its id in the places file), not a phrase to match.
+            "place_id": {"type": "string"},
         },
     }
     validate(value, schema, "stage")

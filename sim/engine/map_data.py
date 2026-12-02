@@ -1,27 +1,23 @@
 """Navigation-only expanded map, with geometrically validated missing junction links."""
 
-from pathlib import Path
-import os
 import numpy as np
 import pandas as pd
 import geopandas as gpd
 from shapely.affinity import translate
 from pyproj import Transformer
-from .geometry import RoadGraph, RoadNode, ROOT
+from .geometry import RoadGraph, RoadNode
+from .runtime_paths import map_file
 
 
-def load_graph(origin, epsg, map_path=None):
-    map_path = os.environ.get("ECE191_MAP_PATH") or map_path
-    p = (
-        Path(map_path)
-        if map_path
-        else ROOT / "data/nuplan/maps/us-nv-las-vegas-strip/9.15.1915/map.gpkg"
-    )
-    if not p.is_absolute():
-        p = ROOT / p
+# v48: every scene loads the whole Las Vegas map; a scene only chooses the start pose.
+MAP_HALF_SIZE = 9000
+
+
+def load_graph(origin, epsg, map_path=None, mode="safe"):
+    p = map_file(map_path)
     transform = Transformer.from_crs(epsg, 4326, always_xy=True)
     corners = [
-        transform.transform(*(origin + [x, y])) for x in [-2500, 2500] for y in [-2500, 2500]
+        transform.transform(*(origin + [x, y])) for x in [-MAP_HALF_SIZE, MAP_HALF_SIZE] for y in [-MAP_HALF_SIZE, MAP_HALF_SIZE]
     ]
     bbox = (
         min(q[0] for q in corners),
@@ -91,11 +87,30 @@ def load_graph(origin, epsg, map_path=None):
                         "left" if b.lane_index < a.lane_index else "right",
                     )
     intersections = read("intersections")
-    junctions = [
-        translate(shape, -origin[0], -origin[1])
-        for shape in intersections.geometry
-        if not shape.is_empty
-    ]
+    junctions, junction_info = [], {}
+    for fid, r in intersections.iterrows():
+        if r.geometry.is_empty:
+            continue
+        # nuPlan IntersectionType: 0 default, 1 traffic light, 2 stop sign,
+        # 3 lane branch, 4 lane merge, 5 pass-through (a segment join, not a junction).
+        junction_info[int(fid)] = dict(type=int(r.intersection_type_fid), mini=bool(r.is_mini), index=len(junctions))
+        junctions.append(translate(r.geometry, -origin[0], -origin[1]))
+    connector_junction = {"C" + str(int(fid)): int(r.intersection_fid)
+                          for fid, r in links.iterrows() if pd.notna(r.intersection_fid)}
+    try:
+        crosswalks = [translate(shape, -origin[0], -origin[1])
+                      for shape in read("crosswalks").geometry if not shape.is_empty]
+    except Exception:
+        crosswalks = []
+    if mode == 'safe':
+        from .safety import build_graph
+        graph = build_graph(nodes, edges, junctions)
+        graph.crosswalk_shapes = crosswalks
+        graph.junction_info, graph.connector_junction = junction_info, connector_junction
+        return graph
     from .junctions import complete_intersections
-
-    return complete_intersections(nodes, edges, junctions)
+    graph = complete_intersections(nodes, edges, junctions)
+    graph.mode = 'exploration'
+    graph.crosswalk_shapes = crosswalks
+    graph.junction_info, graph.connector_junction = junction_info, connector_junction
+    return graph

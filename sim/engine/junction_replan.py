@@ -63,7 +63,7 @@ def replan(scene, state, action):
             except ValueError:
                 continue
         end = route['segments'][0]['end']
-        route['permitted_maneuver'] = connector
+        route['authorized_maneuver'] = connector
         route['geometry_source'] = 'live_junction_replan'
         route['junction_replan'] = dict(previous_connector=key, incoming_lane=old.source,
             connector=connector, target=target, entry_progress_m=offset,

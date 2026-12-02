@@ -21,7 +21,8 @@ def validate(value, schema):
 
 def parse(instruction, model_id, timeout=90):
     model=next(m for m in MODELS if m['id']==model_id)
-    folder=(ROOT / os.environ.get('DEMO_TRACE_ROOT', 'logs'))/'parser'/str(uuid.uuid4())
+    # Real paths: codex refuses to write its answer through a path that crosses a junction or a symbolic link.
+    folder=((ROOT / os.environ.get('DEMO_TRACE_ROOT', 'logs'))/'parser'/str(uuid.uuid4())).resolve()
     folder.mkdir(parents=True)
     schema=json.loads(SCHEMA.read_text(encoding='utf-8-sig'))
     prompt_path=ROOT / os.environ.get('ECE191_PARSER_PROMPT', str(CONFIG/'prompt.txt'))

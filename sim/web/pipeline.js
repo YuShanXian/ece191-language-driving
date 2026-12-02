@@ -30,6 +30,7 @@ export class Pipeline {
     this.pending = false;
     this.serial = 0;
     this.scene = 1;
+    this.mode = 'safe';
     this.lastLatency = 0;
     this.maxLatency = 0;
   }
@@ -47,6 +48,7 @@ export class Pipeline {
     this.onEvent({
       type,
       scene: this.scene,
+      mode: this.mode,
       stage_id: this.current?.id,
       action: this.current?.stage.action,
       state,
@@ -130,12 +132,28 @@ export class Pipeline {
     const cancelled = this.rows.slice(this.index).map(r=>({id:r.id,action:r.stage.action,status:r.status}));
     this.generation++;
     this.pending = false;
+    // A car halfway through a lateral move is between lanes; stopping there
+    // strands it at an angle. Finish that one step, then stop (v47).
+    const lateral = (this.current?.taskSteps || []).find(step => step.status === 'active' && String(step.action).startsWith('lane_change'));
+    const v = this.vehicle;
     for (let i = this.index; i < this.rows.length; i++) this.rows[i].status = 'cancelled';
     this.index = this.rows.length;
-    this.vehicle.stop(true);
-    this.vehicle.route = null;
-    this.vehicle.epoch++;
-    this.vehicle.ended = false;
+    if (lateral && v.route && !v.route.reverse && v.distance < lateral.end) {
+      v.route.length = Math.min(v.route.length, lateral.end + 3);
+      // v53: the route now ends where the cancel lets it end, so what its mapped end was (a place, a junction)
+      // no longer describes the stop: a cancelled trip must not read "Arrived at ...".
+      v.route.stopContext = {kind: 'cancelled', finishing_step: lateral.label};
+      v.route.boundaryReason = null;
+      v.target = Math.min(v.target, Math.max(v.speed, 2));
+      v.ended = false;
+      this.emit('cancelled',{stage_id:cancelled[0]?.id,action:cancelled[0]?.action,cancelled_stages:cancelled,
+        finishing_step:lateral.label,stop_at_m:v.route.length});
+      return;
+    }
+    v.stop(true);
+    v.route = null;
+    v.epoch++;
+    v.ended = false;
     this.emit('cancelled',{stage_id:cancelled[0]?.id,action:cancelled[0]?.action,cancelled_stages:cancelled});
   }
   complete(status = 'completed') {
@@ -148,6 +166,7 @@ export class Pipeline {
       request_id: row.requestId,
       route_source: row.routeSource,
       phases: row.phaseExecutions || [],
+      task_steps: row.taskExecutions || [],
       journey: row.journey,
       execution: row.execution ? {
         ...row.execution,
@@ -278,6 +297,10 @@ export class Pipeline {
     row.completion=phase.completion_m??v.route.length;
     row.waitForStop=!!phase.stop_at_end;
     row.reason=phase.reason||row.reason;
+    // Earlier phases of one instruction stay visible as completed substeps.
+    const earlier = row.phaseIndex > 0 ? (row.taskSteps || []).filter(step=>step.status==='completed') : [];
+    row.taskSteps = [...earlier, ...(phase.route.task_steps || []).map(step=>({...step,status:'pending'}))];
+    if (!earlier.length) row.taskExecutions = [];
     row.execution={start:[...v.pose.xy],start_heading:v.pose.heading,start_distance:v.totalDistance,
       begin:row.begin,completion:row.completion,visited_nodes:[],
       segments:phase.route.segments.filter(s=>s.start<=row.completion),expected_finish:v.route.at(row.completion)};
@@ -286,11 +309,27 @@ export class Pipeline {
     if (v.target<=0)v.target=row.resumeTarget||20/3.6;
     this.emit('route_installed',{request_id:row.requestId,latency_ms:this.lastLatency,
       begin:row.begin,completion:row.completion,phase:row.phaseIndex,phase_count:row.phases?.length,
-      reverse:v.route.reverse,preparation:phase.route.preparation});
+      reverse:v.route.reverse,preparation:phase.route.preparation,preparations:phase.route.preparations,
+      task_steps:row.taskSteps,safety:phase.route.safety});
     return true;
   }
   observe(row) {
     const v = this.vehicle, trace = row.journey;
+    for (const [index,step] of (row.taskSteps||[]).entries()) {
+      if (step.status==='pending' && v.distance>=step.start-.02) {
+        step.status='active';row.reason=step.label;
+        this.emit('task_step_started',{task_step:index,task_action:step.action,label:step.label,
+          request_id:row.requestId,route_distance:v.distance,source:step.source,target:step.target});
+      }
+      if (step.status==='active' && v.distance>=step.end-.02) {
+        step.status='completed';
+        const done={index,action:step.action,label:step.label,source:step.source,target:step.target,connector:step.connector,
+          finish:{xy:[...v.pose.xy],heading:v.pose.heading,node_id:v.pose.node_id},route_distance:v.distance};
+        row.taskExecutions.push(done);
+        this.emit('task_step_completed',{task_step:index,task_action:step.action,label:step.label,
+          request_id:row.requestId,...done});
+      }
+    }
     const node = v.pose.node_id;
     if (node && trace.visited_nodes.at(-1) !== node) trace.visited_nodes.push(node);
     for (const movement of v.route?.movements || []) {
@@ -318,6 +357,7 @@ export class Pipeline {
     try {
       const response = await this.request({
         scene: this.scene,
+        mode: this.mode,
         state,
         stage: row.stage,
         remaining: Math.max(0, row.timeout - row.waited),
@@ -335,6 +375,10 @@ export class Pipeline {
         return;
       }
       row.reason = response.reason || '';
+      // v50: the plan's own summary stays with the row while step labels take over the status line,
+      // and a route to a named place keeps where it ends (for the map pin).
+      row.planReason = response.reason || '';
+      row.destination = response.destination || null;
       const install = route => v.install(route, {
         maxAdvance: Math.max(5, v.totalDistance - distanceBefore + 5),
         speedCap: response.speed_limit_mps || 15
@@ -348,10 +392,14 @@ export class Pipeline {
         if (row.phases?.slice(0,-1).some(p=>!p.stop_at_end||Math.abs(p.completion_m-p.route.length)>.02))
           throw Error('Intermediate maneuver phases must stop at their route endpoint');
         if (!this.startPhase(row,phase,install)) {
-          row.status = 'waiting';
-          row.reason = 'The car passed the planned entry; checking the next connected opportunity.';
-          row.retryAt = v.totalDistance + 1;
-          row.retryTime = row.waited + 1;
+          // Repeatedly chasing a short route at full speed can make every
+          // otherwise valid answer stale. Brake on the already checked route
+          // and then replan from the stopped live pose; never snap backward.
+          row.resumeTarget=v.target>0?v.target:row.resumeTarget||20/3.6;
+          v.stop();row.status='braking_maneuver';
+          row.reason='The plan arrived after its entry. Stopping safely, then replanning from the live position.';
+          row.retryAt=v.totalDistance;row.retryTime=row.waited;
+          this.emit('braking_maneuver',{reason:row.reason,request_id:row.requestId});
           return;
         }
       } else if (response.status === 'braking') {

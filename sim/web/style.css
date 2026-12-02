@@ -113,6 +113,8 @@ select {
 #showExamples { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 44px; padding: 0; border: 0; border-left: 1px solid #d7e3e9; border-radius: 0 5px 5px 0; font-size: 20px; color: #087f89; }
 #examplePopup { position: absolute; z-index: 10; top: calc(100% + 6px); left: 0; right: 0; border: 1px solid #bdcdd7; border-radius: 9px; background: #fff; box-shadow: 0 8px 24px #12354726; overflow: hidden; }
 .example-hint { margin: 0; padding: 10px 14px; font-size: 12px; color: #526b7a; background: #edf6fa; }
+.example-hint button { margin: 0 2px; padding: 1px 8px; font: inherit; color: #076a73; background: #fff; border: 1px solid #9db7c4; border-radius: 5px; cursor: pointer; }
+.example-hint button[hidden] { display: none; }
 #instructionExamples { list-style: none; margin: 0; padding: 4px; max-height: min(440px, 55vh); overflow-y: auto; overscroll-behavior: contain; }
 #instructionExamples [role="option"] { padding: 9px 10px; border-radius: 5px; cursor: pointer; }
 #instructionExamples [role="option"]:hover, #instructionExamples [aria-selected="true"] { background: #e4f3f3; color: #076a73; }
@@ -205,6 +207,10 @@ select {
   background: #f3f7fa
 }
 
+.row small.plan-summary {margin-top:6px;padding-left:8px;border-left:2px solid #b9c8d3;font-size:12px;line-height:1.45;color:#4a6170}
+.task-steps {margin:8px 0 0;padding-left:20px;font-size:12px;line-height:1.5;color:#617180}
+.task-steps .active {color:#087f8c;font-weight:700}
+.task-steps .completed {color:#267453}
 .row strong {
   display: block;
   margin-bottom: 4px
@@ -300,6 +306,97 @@ footer,
   background: #fbfdff
 }
 
+.map-frame {
+  position: relative;
+  container-type: inline-size
+}
+
+/* v53: on a map too narrow for both groups of controls side by side (about 565 px), the destinations button takes
+   a row of its own under the zoom controls instead of lying under them */
+@container (max-width: 600px) {
+  .map-controls.map-controls-left {
+    top: 54px
+  }
+}
+
+#map {
+  cursor: grab;
+  touch-action: none
+}
+
+#map.dragging {
+  cursor: grabbing
+}
+
+/* v53: over a destination pin or its name */
+#map.pointing {
+  cursor: pointer
+}
+
+/* v53: the destinations button has the map's other top corner to itself, so nothing beside it can move it */
+.map-controls.map-controls-left {
+  right: auto;
+  left: 12px
+}
+
+.map-controls #mapPlaces {
+  min-width: 190px;
+  background: #3b7ea1;
+  border-color: #3b7ea1;
+  color: #fff
+}
+
+.map-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px
+}
+
+.map-controls span {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid #ccd7e0;
+  color: #123e59;
+  font-size: 13px;
+  white-space: nowrap
+}
+
+.map-controls button {
+  min-width: 36px;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #ccd7e0;
+  background: #fff;
+  color: #123e59;
+  font-size: 14px;
+  cursor: pointer
+}
+
+.map-controls button:disabled {
+  opacity: .45;
+  cursor: default
+}
+
+.map-controls #mapFollow {
+  /* Same width in both states, so + and − stay under the pointer. */
+  min-width: 112px;
+  background: #128995;
+  border-color: #128995;
+  color: #fff
+}
+
+.map-controls #mapFollow.active {
+  background: #fff;
+  border-color: #ccd7e0;
+  color: #617987
+}
+
 .legend {
   height: 34px;
   padding: 8px 18px
@@ -371,3 +468,28 @@ footer {
   }
 }
 .header-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; } .review-link { color: #087480; font-size: 14px; text-decoration: none; border: 1px solid #c9dbe4; border-radius: 7px; background: #fff; padding: 6px 10px; } .review-link:hover { background: #e4f3f3; }
+
+#modePolicy { min-height: 3em; }
+
+/* v52: the destination list. It scrolls inside its own box, so opening it moves the page once and never again. */
+#destinations { margin: 0 0 10px; }
+#destinations > summary, #quickControls > summary { cursor: pointer; width: fit-content; }
+#destinationCount { color: #617987; font-size: 13px; }
+.destination-panel { margin-top: 8px; padding: 12px 14px; border: 1px solid #c9dbe4; border-radius: 12px; background: #fff; }
+.destination-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.destination-tools label { display: flex; align-items: center; gap: 8px; }
+#destinationFilter { flex: 1; min-width: 220px; padding: 9px 12px; }
+#destinationStatus { flex: 0 0 120px; font-size: 13px; color: #476676; white-space: nowrap; }
+#destinationHint { margin: 8px 0; }
+/* A fixed height: while a map loads the list is empty, and the page below must not jump up and down. */
+#destinationGroups { height: min(420px, 52vh); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid #e3ecf1; }
+.destination-empty { margin: 14px 2px; color: #476676; }
+.destination-empty[hidden] { display: none; }
+.destination-group > summary { position: sticky; top: 0; z-index: 1; padding: 8px 2px; background: #fff; font-weight: 600; cursor: pointer; }
+.destination-group ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+button.destination { display: block; width: 100%; padding: 7px 10px; text-align: left; }
+.destination-name, .destination-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.destination-name { font-weight: 600; }
+.destination-meta { font-size: 12px; color: #617987; }
+:is(#destinationFilter, #destinationOrder, button.destination, .destination-group > summary, #destinations > summary):focus-visible { outline: 2px solid #087f89; outline-offset: 1px; }
+#howPlanningWorks { margin: 16px 0; max-width: 1000px; }

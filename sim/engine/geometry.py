@@ -8,8 +8,7 @@ from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-ROOT = (REPO_ROOT / os.environ.get("ECE191_DATA_ROOT", ".")).resolve()
+from .runtime_paths import REPO_ROOT, ROOT
 
 
 @dataclass

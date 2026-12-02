@@ -1,0 +1,5 @@
+# Shell scripts must keep LF endings to run under bash, also after a checkout on Windows.
+*.sh text eol=lf
+# Generated tables: the build tools reproduce them byte for byte, so keep their endings fixed.
+sim/engine/places-las-vegas.json text eol=lf
+sim/engine/not-slips.txt text eol=lf

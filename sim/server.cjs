@@ -41,7 +41,7 @@ const body = async req => {
   return JSON.parse(text);
 };
 const reviewApi=require('./review-api.cjs').createReviewApi({dataRoot:resolveRepo(process.env.ECE191_REVIEW_DATA_ROOT || 'sim/review-data'),reviewRoot:resolveRepo(process.env.ECE191_REVIEW_ROOT || 'logs/reviews'),json,body});
-const allowedFiles = new Set(['index.html', 'app.js', 'motion.js', 'motion-status.js', 'stop-status.js', 'clock.js', 'pipeline.js', 'view.js', 'style.css','review.html','review.css','review.js','review-core.js']);
+const allowedFiles = new Set(['index.html', 'app.js', 'motion.js', 'motion-status.js', 'stop-status.js', 'camera.js', 'clock.js', 'pipeline.js', 'view.js', 'destinations.js', 'place-pins.js', 'style.css','review.html','review.css','review.js','review-core.js']);
 
 let parsing = false;
 const server = http.createServer(async (req, res) => {
@@ -53,7 +53,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') {
       if (url.pathname === '/health') return json(res, 200, {
         service: require('./package.json').name,
-        release: 'v40',
+        release: 'v53',
         version: require('./package.json').version,
         status: 'ok',
         pid: process.pid,
@@ -63,7 +63,9 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === '/api/models') return json(res, 200, catalog());
       if (url.pathname === '/api/scene') return json(res, 200, await worker.request({
         op: 'scene',
-        scene: Number(url.searchParams.get('scene'))
+        scene: Number(url.searchParams.get('scene')),
+        mode: url.searchParams.get('mode') || 'safe',
+        start: url.searchParams.get('start') || 'default'
       }));
       if (url.pathname === '/api/history') {
         const text = await fsp.readFile(path.join(logRoot, 'events.jsonl'), 'utf8').catch(() => '');

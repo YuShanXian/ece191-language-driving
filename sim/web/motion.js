@@ -10,6 +10,8 @@ export class Route {
     this.stopContext = data.stop_context;
     this.boundaryReason = data.boundary_reason;
     this.geometrySource = data.geometry_source || (data.lane_change ? 'lane_change' : 'mapped_corridor');
+    this.safety = data.safety;
+    this.taskSteps = data.task_steps || [];
     this.stop = data.stop_at_end !== false;
     this.arc = [0];
     for (let i = 1; i < this.points.length; i++) {

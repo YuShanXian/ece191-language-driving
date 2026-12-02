@@ -6,15 +6,22 @@
 *.py[cod]
 *.pid
 *.log
+# External data and caches never belong in the repository.
 *.gpkg
+*.db
+*.pkl
+*.mp4
+*.zip
 .env
 **/.pytest_cache/
 **/preview-trace/
 /sim/review-data-full/
 /sim/tests/results/
+/evaluation/doplan/work/
 /weights/
 /vendor/
 /samples/
 /runs/
 /archives/
+/references/
 /tools/model-clis/

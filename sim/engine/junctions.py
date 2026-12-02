@@ -28,7 +28,7 @@ def connector_curve(source, target, surface, corresponding=False, independent_ta
     left = np.array([-forward[1], forward[0]])
     lateral = float((b - a) @ left)
     # A nearly straight movement must continue the same physical lane.
-    # A broad intersection surface does not permit a diagonal multi-lane move.
+    # A broad intersection surface does not authorize a diagonal multi-lane move.
     if abs(change) < math.radians(30):
         offset = abs(connection_geometry(source, target)[1])
         # Road blocks can be offset across an intersection. Permit an aligned,

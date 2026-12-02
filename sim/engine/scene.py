@@ -1,23 +1,28 @@
 """One cached scene owns localization, topology, and pre-sampled lane geometry."""
 
 from functools import lru_cache
-import json, math, os
-from pathlib import Path
+import json, math
 import numpy as np
 from shapely.geometry import LineString, Point
 from shapely.affinity import affine_transform
 from shapely.strtree import STRtree
-from .geometry import ROOT, REPO_ROOT, arc, resample, tangent, angle_diff
+from .geometry import arc, resample, tangent, angle_diff
+from .runtime_paths import scene_metadata
 from .map_data import load_graph
 from .topology import RoadTopology
 
 
 class Scene:
-    def __init__(self, number):
+    def __init__(self, number, mode='safe'):
         self.number = number
-        scenes_root = REPO_ROOT / os.environ.get("ECE191_SCENES_ROOT", "sim/data/scenes")
-        metadata = json.loads((scenes_root / f"scene{number:02d}.json").read_text(encoding="utf-8"))
-        graph = load_graph(np.asarray(metadata["origin_xy_m"]), metadata["source_epsg"], metadata["map_path"])
+        self.mode = mode
+        metadata = scene_metadata(number)
+        graph = load_graph(
+            np.asarray(metadata["origin_xy_m"]),
+            metadata["source_epsg"],
+            metadata["map_path"],
+            mode=mode,
+        )
         initial = metadata["start_pose"]["xy"]
         h = metadata["start_pose"]["heading"]
         c, s = math.cos(h), math.sin(h)
@@ -26,6 +31,12 @@ class Scene:
             node.baseline = affine_transform(node.baseline, transform)
             node.polygon = affine_transform(node.polygon, transform)
         graph.surface = affine_transform(graph.surface, transform)
+        if hasattr(graph, 'original_surface'):
+            graph.original_surface = affine_transform(graph.original_surface, transform)
+            graph.uturn_surfaces = {k: affine_transform(v, transform) for k,v in graph.uturn_surfaces.items()}
+            graph.junction_shapes = [affine_transform(j, transform) for j in graph.junction_shapes]
+        if hasattr(graph, 'crosswalk_shapes'):
+            graph.crosswalk_shapes = [affine_transform(c, transform) for c in graph.crosswalk_shapes]
         self.graph = graph
         self.nodes = graph.nodes
         self.edges = graph.edges
@@ -75,8 +86,9 @@ class Scene:
         return list(self.topology.corridor(key, start, limit))
 
 
-@lru_cache(maxsize=7)
-def get_scene(number):
+@lru_cache(maxsize=14)
+def get_scene(number, mode='safe'):
     if number not in range(1, 8):
         raise ValueError("Scene must be 1–7")
-    return Scene(number)
+    from .safety import mode as validate_mode
+    return Scene(number, validate_mode(mode))

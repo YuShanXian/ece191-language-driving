@@ -7,6 +7,7 @@ Every rejection is recorded so an unavailable maneuver is diagnosable.
 from dataclasses import dataclass
 import numpy as np
 from shapely.geometry import Point, LineString
+from shapely.prepared import prep
 from .geometry import clean, arc, footprint, validate_path, tangent, angle_diff
 import math
 from .routes import assemble, assemble_tail, follow
@@ -97,8 +98,11 @@ def transition(scene, state, key, start, target, stage, length=None):
     if not valid:
         raise ValueError(reason)
     headings = np.arctan2(*np.gradient(curve,axis=0)[:,::-1].T)
-    if not scene.graph.surface.covers(LineString(curve)) or not all(
-            scene.graph.surface.covers(footprint(p,h,4.8,2.0))
+    if not hasattr(scene, 'prepared_lane_change_surface'):
+        scene.prepared_lane_change_surface = prep(scene.graph.surface)
+    surface = scene.prepared_lane_change_surface
+    if not surface.covers(LineString(curve)) or not all(
+            surface.covers(footprint(p,h,4.8,2.0))
             for p,h in zip(curve[::2],headings[::2])):
         raise ValueError('Vehicle footprint leaves the mapped drivable surface')
     end_key, end_offset = destination.position(float(target_s[-1]))
@@ -108,7 +112,20 @@ def transition(scene, state, key, start, target, stage, length=None):
         lateral_start_m=float(lateral[0]), lateral_end_m=float(lateral[-1]))
 
 
-def lane_change(scene, state, stage, max_approach=200, diagnostics=None):
+def _after(sections, start_after):
+    """Corridor sections, split so that no lateral move is tried before `start_after` m (v48)."""
+    distance = 0.
+    for key, start, end in sections:
+        if start_after > distance and start_after < distance+(end-start):
+            cut = start+(start_after-distance)
+            yield key, start, cut, False
+            yield key, cut, end, True
+        else:
+            yield key, start, end, distance >= start_after
+        distance += end-start
+
+
+def lane_change(scene, state, stage, max_approach=200, diagnostics=None, start_after=0.):
     diagnostics = diagnostics if diagnostics is not None else {}
     diagnostics.update(candidate_count=0, rejections=[])
     located = scene.locate(state)
@@ -116,8 +133,8 @@ def lane_change(scene, state, stage, max_approach=200, diagnostics=None):
         diagnostics['reason'] = 'Vehicle could not be localized on the map'
         return None
     lead, distance = [], 0.0
-    for key,start,end in scene.topology.corridor(*located,limit=max_approach):
-        targets = scene.topology.lateral_options(key,stage)
+    for key,start,end,allowed in _after(scene.topology.corridor(*located,limit=max_approach+start_after),start_after):
+        targets = scene.topology.lateral_options(key,stage) if allowed else []
         for target in targets:
             diagnostics['candidate_count'] += 1
             if target == key:

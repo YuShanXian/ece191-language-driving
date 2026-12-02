@@ -11,7 +11,7 @@ from .junction_replan import replan
 
 
 def turn(scene, state, action):
-    redirected = replan(scene, state, action)
+    redirected = replan(scene, state, action) if getattr(scene, 'mode', 'exploration') != 'safe' else None
     if redirected:
         return redirected
     direct = direct_turn(scene, state, action)
@@ -28,7 +28,7 @@ def turn(scene, state, action):
             st = {'action': side}
             for target in scene.topology.lateral_options(key, st):
                 for movement in scene.topology.options(target, action):
-                    if movement.connector.startswith('J_'):
+                    if movement.connector.startswith('J_') and movement.connector not in getattr(scene.graph, 'safe_uturns', {}):
                         continue
                     available = min(end-start, scene.nodes[target].baseline.length-start)-1.5
                     if available < 15:
@@ -53,7 +53,7 @@ def turn(scene, state, action):
                             scene.continuation(target_lane,min(8,scene.nodes[target_lane].baseline.length)), prefix=prefix)
                         route['segments'] = lead_route['segments'] + [dict(node_id=key,start=distance,end=merge_end)] + route['segments']
                         route['movements'] = scene.topology.describe(lead_route['segments']) + route['movements']
-                        route['permitted_maneuver'] = connector
+                        route['authorized_maneuver'] = connector
                         route['geometry_source'] = 'prepared_mapped_turn'
                         route['preparation'] = dict(action=side,start=distance,end=merge_end,**proof)
                         return route,float(begin),float(completion),connector
