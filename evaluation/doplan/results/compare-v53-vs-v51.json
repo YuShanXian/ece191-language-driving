@@ -1,0 +1,190 @@
+{
+ "what": "Regression check: the doPlan sets scored with the v53 engine, from the saved parses, with the unchanged checker and scoring rule. No language-model call. For set G2 this is not a new held-out score: the G2 failures had been read before v52 and v53 were written.",
+ "date": "2026-11-29",
+ "scoring_rule": "an instruction counts when its outcome is 'completed' and its own drive is 'consistent' with the parsed steps (src/eval_plan.py)",
+ "runs": [
+  {
+   "set": "G",
+   "parser": "claude-haiku-5-5",
+   "v51_tag": "v51",
+   "v53_tag": "v53",
+   "v51": {
+    "instructions": 84,
+    "held": 4,
+    "refused": 3,
+    "partial": 3,
+    "completed": 74,
+    "completed_and_verified": 74
+   },
+   "v53": {
+    "instructions": 84,
+    "held": 4,
+    "refused": 3,
+    "partial": 3,
+    "completed": 74,
+    "completed_and_verified": 74
+   },
+   "files_with_the_same_bytes_in_v51_and_v53": {
+    "real": true,
+    "cases": true,
+    "runs": true,
+    "plan": true
+   },
+   "instructions_whose_result_rows_differ": 0,
+   "changed": [],
+   "v53_records": 80,
+   "body_audit": {
+    "file": "audit-g-runs-v53.json",
+    "drives": 80,
+    "body_outlines": 40932,
+    "drives_with_a_violation": 0
+   }
+  },
+  {
+   "set": "G",
+   "parser": "GPT 6 sol",
+   "v51_tag": "v51-gpt",
+   "v53_tag": "v53-gpt",
+   "v51": {
+    "instructions": 84,
+    "held": 4,
+    "refused": 5,
+    "partial": 3,
+    "completed": 72,
+    "completed_and_verified": 72
+   },
+   "v53": {
+    "instructions": 84,
+    "held": 4,
+    "refused": 5,
+    "partial": 3,
+    "completed": 72,
+    "completed_and_verified": 72
+   },
+   "files_with_the_same_bytes_in_v51_and_v53": {
+    "real": true,
+    "cases": true,
+    "runs": true,
+    "plan": true
+   },
+   "instructions_whose_result_rows_differ": 0,
+   "changed": [],
+   "v53_records": 80,
+   "body_audit": {
+    "file": "audit-g-runs-v53-gpt.json",
+    "drives": 80,
+    "body_outlines": 39732,
+    "drives_with_a_violation": 0
+   }
+  },
+  {
+   "set": "G2",
+   "parser": "GPT 6 sol",
+   "v51_tag": "g2-v51-gpt",
+   "v53_tag": "g2-v53-gpt",
+   "v51": {
+    "instructions": 70,
+    "held": 1,
+    "refused": 13,
+    "partial": 11,
+    "completed": 45,
+    "completed_and_verified": 39
+   },
+   "v53": {
+    "instructions": 70,
+    "held": 1,
+    "refused": 13,
+    "partial": 11,
+    "completed": 45,
+    "completed_and_verified": 39
+   },
+   "files_with_the_same_bytes_in_v51_and_v53": {
+    "real": true,
+    "cases": true,
+    "runs": false,
+    "plan": false
+   },
+   "instructions_whose_result_rows_differ": 3,
+   "changed": [
+    {
+     "id": "doplan_000924",
+     "outcome_v51": "partial",
+     "outcome_v53": "partial",
+     "statuses_v51": [
+      "lane_change_right:completed",
+      "turn_right:unsupported"
+     ],
+     "statuses_v53": [
+      "lane_change_right:completed",
+      "turn_right:unsupported"
+     ],
+     "reason_v51": "turn_right: The mapped way into Veer Towers East from here starts with a U-turn, not a right turn. This step was not executed; it stays in the queue.",
+     "reason_v53": "turn_right: The right turn into Veer Towers East (306 m ahead) could not be planned as one checked turn from this lane. This step was not executed; it stays in the queue.",
+     "same_driven_path": true,
+     "plan_fields_that_differ": [
+      "reason"
+     ],
+     "runs_fields_that_differ": [
+      "outcomes"
+     ]
+    },
+    {
+     "id": "doplan_002496",
+     "outcome_v51": "refused",
+     "outcome_v53": "refused",
+     "statuses_v51": [
+      "turn_right:unsupported",
+      "go_straight:queued",
+      "resume:queued"
+     ],
+     "statuses_v53": [
+      "turn_right:unsupported",
+      "go_straight:queued",
+      "resume:queued"
+     ],
+     "reason_v51": "turn_right: The mapped way into Veer Towers East from here starts with a U-turn, not a right turn. This step was not executed; it stays in the queue.",
+     "reason_v53": "turn_right: The right turn into Veer Towers East (1244 m ahead) could not be planned as one checked turn from this lane. This step was not executed; it stays in the queue.",
+     "same_driven_path": true,
+     "plan_fields_that_differ": [
+      "reason"
+     ],
+     "runs_fields_that_differ": [
+      "outcomes"
+     ]
+    },
+    {
+     "id": "doplan_003638",
+     "outcome_v51": "partial",
+     "outcome_v53": "partial",
+     "statuses_v51": [
+      "lane_change_right:completed",
+      "turn_right:unsupported",
+      "continuous_drive:queued"
+     ],
+     "statuses_v53": [
+      "lane_change_right:completed",
+      "turn_right:unsupported",
+      "continuous_drive:queued"
+     ],
+     "reason_v51": "turn_right: The mapped way into Veer Towers East from here starts with a U-turn, not a right turn. This step was not executed; it stays in the queue.",
+     "reason_v53": "turn_right: The right turn into Veer Towers East (235 m ahead) could not be planned as one checked turn from this lane. This step was not executed; it stays in the queue.",
+     "same_driven_path": true,
+     "plan_fields_that_differ": [
+      "reason"
+     ],
+     "runs_fields_that_differ": [
+      "outcomes"
+     ]
+    }
+   ],
+   "v53_records": 69,
+   "body_audit": {
+    "file": "audit-g2-runs-v53-gpt.json",
+    "drives": 69,
+    "body_outlines": 46879,
+    "drives_with_a_violation": 0
+   }
+  }
+ ],
+ "cause_of_the_three_changed_refusals": "All three ask for a right turn into Veer Towers East. The outcome is the same in v51 and v53 (the turn is refused, the step stays in the queue); only the reason text and the arrival lane named in the answer differ. v51: the place search found only a way that starts with a U-turn (J_UTURN_L63431_L67705, ends on L68552). v53: the place search finds a shorter way through the side entry C70093 (topology.side_entries, new in v53) and the right turn C69370, ending on L68575; the step is then refused because that right turn cannot be planned as one ordinary checked turn from the lane. The way is found by the wide search in its first attempt; the narrow (longer) search did not run. No answer in the three v53 runs has a reverse phase or a back-out."
+}

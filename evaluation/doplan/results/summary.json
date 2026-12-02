@@ -1,0 +1,277 @@
+{
+ "scoring_rule": "An instruction counts when its own drive ended 'completed' and the checker found that drive 'consistent' with the parsed steps (src/eval_plan.py).",
+ "runs": [
+  {
+   "set": "G",
+   "tag": "v48-haiku",
+   "engine": "v48",
+   "parser": "claude-haiku-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 20,
+   "outcomes": {
+    "completed": 22,
+    "held": 27,
+    "partial": 3,
+    "refused": 32
+   },
+   "held_at_the_parse_gate": 27
+  },
+  {
+   "set": "G",
+   "tag": "v49b2",
+   "engine": "v49",
+   "parser": "claude-haiku-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 54,
+   "outcomes": {
+    "completed": 54,
+    "held": 4,
+    "partial": 5,
+    "refused": 21
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "v49b-sonnet",
+   "engine": "v49",
+   "parser": "claude-sonnet-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 54,
+   "outcomes": {
+    "completed": 54,
+    "held": 3,
+    "partial": 6,
+    "refused": 21
+   },
+   "held_at_the_parse_gate": 3
+  },
+  {
+   "set": "G",
+   "tag": "v50",
+   "engine": "v50",
+   "parser": "claude-haiku-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 74,
+   "outcomes": {
+    "completed": 74,
+    "held": 4,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "v50-sonnet",
+   "engine": "v50",
+   "parser": "claude-sonnet-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 74,
+   "outcomes": {
+    "completed": 74,
+    "held": 3,
+    "partial": 4,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 3
+  },
+  {
+   "set": "G",
+   "tag": "v51",
+   "engine": "v51",
+   "parser": "claude-haiku-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 74,
+   "outcomes": {
+    "completed": 74,
+    "held": 4,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "v51-gpt",
+   "engine": "v51",
+   "parser": "gpt-6-sol",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 72,
+   "outcomes": {
+    "completed": 72,
+    "held": 4,
+    "partial": 3,
+    "refused": 5
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "v53",
+   "engine": "v53",
+   "parser": "claude-haiku-5-5",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 74,
+   "outcomes": {
+    "completed": 74,
+    "held": 4,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "v53-gpt",
+   "engine": "v53",
+   "parser": "gpt-6-sol",
+   "wording": "as written",
+   "instructions": 84,
+   "completed_and_verified": 72,
+   "outcomes": {
+    "completed": 72,
+    "held": 4,
+    "partial": 3,
+    "refused": 5
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "messy0-lower",
+   "engine": "v50",
+   "parser": "claude-haiku-5-5",
+   "wording": "rewritten: no capitals or punctuation",
+   "instructions": 84,
+   "completed_and_verified": 74,
+   "outcomes": {
+    "completed": 74,
+    "held": 4,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "messy0-typo",
+   "engine": "v50",
+   "parser": "claude-haiku-5-5",
+   "wording": "rewritten: one or two typing slips",
+   "instructions": 84,
+   "completed_and_verified": 64,
+   "outcomes": {
+    "completed": 64,
+    "held": 5,
+    "partial": 5,
+    "refused": 10
+   },
+   "held_at_the_parse_gate": 5
+  },
+  {
+   "set": "G",
+   "tag": "messy0-chatty",
+   "engine": "v50",
+   "parser": "claude-haiku-5-5",
+   "wording": "rewritten: spoken filler",
+   "instructions": 84,
+   "completed_and_verified": 69,
+   "outcomes": {
+    "completed": 69,
+    "held": 3,
+    "partial": 4,
+    "refused": 8
+   },
+   "held_at_the_parse_gate": 3
+  },
+  {
+   "set": "G",
+   "tag": "messy1-lower",
+   "engine": "v51",
+   "parser": "claude-haiku-5-5",
+   "wording": "rewritten: no capitals or punctuation",
+   "instructions": 84,
+   "completed_and_verified": 74,
+   "outcomes": {
+    "completed": 74,
+    "held": 4,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 4
+  },
+  {
+   "set": "G",
+   "tag": "messy1-typo",
+   "engine": "v51",
+   "parser": "claude-haiku-5-5",
+   "wording": "rewritten: one or two typing slips",
+   "instructions": 84,
+   "completed_and_verified": 73,
+   "outcomes": {
+    "completed": 73,
+    "held": 5,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 5
+  },
+  {
+   "set": "G",
+   "tag": "messy1-chatty",
+   "engine": "v51",
+   "parser": "claude-haiku-5-5",
+   "wording": "rewritten: spoken filler",
+   "instructions": 84,
+   "completed_and_verified": 75,
+   "outcomes": {
+    "completed": 75,
+    "held": 3,
+    "partial": 3,
+    "refused": 3
+   },
+   "held_at_the_parse_gate": 3
+  },
+  {
+   "set": "G2",
+   "tag": "g2-v51-gpt",
+   "engine": "v51",
+   "parser": "gpt-6-sol",
+   "wording": "as written",
+   "instructions": 70,
+   "completed_and_verified": 39,
+   "outcomes": {
+    "completed": 45,
+    "held": 1,
+    "partial": 11,
+    "refused": 13
+   },
+   "held_at_the_parse_gate": 1
+  },
+  {
+   "set": "G2",
+   "tag": "g2-v53-gpt",
+   "engine": "v53",
+   "parser": "gpt-6-sol",
+   "wording": "as written",
+   "instructions": 70,
+   "completed_and_verified": 39,
+   "outcomes": {
+    "completed": 45,
+    "held": 1,
+    "partial": 11,
+    "refused": 13
+   },
+   "held_at_the_parse_gate": 1
+  }
+ ]
+}
