@@ -1,34 +1,69 @@
-# Language-guided driving: follow ordered navigation instructions on real road maps.
+# Language-guided driving: from a passenger's sentence to a checked drive on a real road map
 
-![A right turn followed by a stop in the browser simulation](docs/images/turn-right.png)
+![A trip chosen from the destination list, driven on the nuPlan Las Vegas lane map](docs/images/destination-trip.png)
+
+UCSD ECE 191, Fall 2026, Group 4: Hyungjun Doh and Yushan Xian. Project: *Language-Guided Planning for Self-Driving
+Cars*.
 
 ## Problem
 
-A self-driving planner should follow a human instruction such as “go straight,
-then take the next right, change to the left lane, and stop after a given distance.”
-The actions must happen in the stated order and connect to real nuPlan roads.
-A trajectory predictor does not automatically expose an ordered language interface:
-its likely futures may omit the requested maneuver, and selecting a route does not
-establish that the requested sequence was executed. [Problem statement](docs/PROBLEM.md)
+A passenger says "after the second light, move over to the right lane and drop me off", or "take me to Treasure
+Island". The car should do those things, in that order, on real roads. A trajectory predictor does not offer that
+interface by itself: its likely futures may not contain the requested maneuver, and picking a path does not show
+that the requested sequence was carried out. [Problem statement](docs/PROBLEM.md)
 
-## Approach
+## Two approaches, in parallel
 
-| | Doh: language-guided MTR selection | Yushan: map-based navigation |
+| | Language-guided MTR selection (Doh) | Map-based planning (Yushan) |
 |---|---|---|
-| Input | nuPlan scene history and map; doPlan language | Instruction, current vehicle state, nuPlan map |
-| Method | Pretrained MTR candidates; proposed Word2Vec language scoring/selection | LLM → ordered actions → lane-graph search → timed geometric trajectory → instruction queue |
-| Output | Selected candidate trajectory | Connected route and stateful browser playback |
-| Status | Scorer not implemented/trained; code to be added by Hyungjun Doh | Working map-only prototype in `sim/` |
+| Idea | A frozen pretrained MTR model predicts five candidate paths; a Word2Vec intent classifier re-ranks them | A language model turns the sentence into ordered discrete actions; a deterministic planner builds a checked path for each on the lane map |
+| Code | <https://github.com/hdoh-ucsd/ece191-language-guided-planning> | This repository: [`sim/`](sim/README.md), [`evaluation/doplan/`](evaluation/doplan/README.md) |
 
-[Doh's track](approaches/mtr-selection/README.md) · [System architecture](docs/ARCHITECTURE.md)
+Both continue as parts of one project. The map-based track began with MTR candidates as well and moved to the lane
+graph because the requested maneuver was often not among the predicted futures; the team did not drop MTR.
+[More on the two approaches](approaches/mtr-selection/README.md)
 
-Yushan first tried selecting MTR candidates too, but MTR predicts likely futures from scene history, so the requested maneuver was often not among its candidates; she switched to building the route directly from the map's lane graph, while Doh continues the MTR track.
+## What this repository's system does
 
-## Demo / quick start
+Version v53 of the simulation, the same program the project demonstrates:
 
-Install Node.js and Python, then run these commands from the repository root.
-The Node server uses built-in modules. Python dependencies are listed in
-[`sim/requirements.txt`](sim/requirements.txt).
+- **Sentences.** A language model parses a typed sentence into ordered steps. It never sees the map and never
+  chooses a path.
+- **Intersections by name.** "At this light", "at the next intersection", "after the second light", "at the stop
+  sign" pick one mapped intersection; a step that this intersection cannot do is refused there.
+- **Places.** 751 named places from OpenStreetMap, joined to the lane map: "take me to the Luxor", "turn right into
+  Treasure Island", "after you pass Treasure Island, move over". A destination list and 50 pins on the map queue
+  a trip without any language model.
+- **Careless wording.** Typing slips in place names and common words, filler and politeness do not hold a step; a
+  real word is never "corrected".
+- **Safe steps instead of a refusal.** When the direct move is missing, the planner looks for lane changes, a late
+  merge at the junction, a detour around the block, or, in a mapped dead end, a way to back out.
+- **Checks.** Every route is validated before it is driven: the car's body stays on the mapped road, lane changes
+  join corresponding lanes, steering stays within bounds.
+- **Queue.** Steps run in order from the car's current state, with waiting limits, cancel and replace; a step that
+  cannot be driven says why.
+
+[Architecture](docs/ARCHITECTURE.md)
+
+## Results
+
+Instructions that people wrote for recorded drives ([doPlan](https://github.com/Mi3-Lab/doPlan)), driven from the
+recorded car's pose and checked step by step:
+
+| Set | Completed and verified |
+|---|---|
+| G: 84 instructions, the set the language rules were written from | 74 of 84 (88%) with claude-haiku-5-5, 72 of 84 (86%) with GPT 6 sol |
+| **G2: 70 instructions on 25 new recordings, scored once** | **39 of 70 (56%)** with GPT 6 sol |
+
+Read the two together: G shows the rules do what they were written for, G2 is the estimate for unseen
+instructions. Text only (no driving), 71% of a held-out set of 150 pass the planner's position-independent checks.
+With set G rewritten carelessly by rule, 73 to 75 of 84 complete. The checker is the project's own, the sets are
+small, and the simulator has no other road users or signal colours.
+[Evaluation and limits](docs/EVALUATION.md) · [Full report](evaluation/doplan/REPORT.md)
+
+## Quick start
+
+Install Node.js and Python, then from the repository root:
 
 ```powershell
 python -m venv .venv
@@ -36,48 +71,41 @@ python -m venv .venv
 node sim/server.cjs
 ```
 
-Before planning, obtain the nuPlan map and place it at the path in
-[DATA.md](docs/DATA.md). The default is
-`data/nuplan/maps/us-nv-las-vegas-strip/9.15.1915/map.gpkg`, as recorded in
-[`scene01.json`](sim/data/scenes/scene01.json).
-On Linux/macOS, use `.venv/bin/python` for the install command.
+On Linux or macOS use `.venv/bin/python`. Node needs no packages.
 
-Open <http://localhost:8775> for driving or <http://localhost:8775/review> for
-the bundled recorded examples. If that port is already occupied, set
-`$env:DEMO_PORT='8776'` before starting and open the corresponding address.
-Use the direct maneuver buttons first; they do not need a language service.
-Free text requires a locally configured provider CLI from
-[`sim/parser/demo-models.json`](sim/parser/demo-models.json).
-See [sim setup](sim/README.md) and [`.env.example`](.env.example).
+Before planning, obtain the nuPlan Las Vegas map and place it at
+`data/nuplan/maps/us-nv-las-vegas-strip/9.15.1915/map.gpkg`, or point `ECE191_DATA_ROOT` at a folder that has it
+([DATA.md](docs/DATA.md)). Open <http://localhost:8775>. The direct buttons, the destination list and the map pins
+work without a language model; a typed sentence needs a provider command-line tool configured on your machine
+([sim setup](sim/README.md), [`.env.example`](.env.example)). <http://localhost:8775/review> shows six recorded
+examples without the map.
+
+## Tests
 
 ```powershell
-npm --prefix sim test
+npm --prefix sim test         # fast: no map, no browser, no language model
+npm --prefix sim run gates    # 20 gates on the real map, about six minutes
 ```
 
-## What works / limits
+[Test tiers and the browser check](sim/tests/README.md)
 
-- Ordered turns, lane changes, distance stops, speed commands, cancellation,
-  and stateful playback are implemented; commands begin from the current pose.
-- Geometry and vehicle footprints constrain routes. Search is bounded and may
-  return waiting, blocked, or unsupported instead of a route.
-- This is map-only: no obstacles, other traffic, traffic-rule enforcement,
-  physics simulator, or real vehicle control.
-- The **35 human road selections** are development references, not an independent
-  benchmark. The original comparison script identifies their scope and source
-  files: [`human_review_regression.py`](sim/tests/unit/human_review_regression.py).
-- Recorded examples demonstrate behavior; they do not establish general success
-  rates or a measured improvement over MTR. [Evaluation and limits](docs/EVALUATION.md)
+## Limits
+
+- Map geometry only: no other road users, no signal colours, no vehicle dynamics, no real vehicle.
+- One map (the nuPlan Las Vegas Strip corridor).
+- The route search is bounded in time: a refusal is not a proof that no route exists.
+- Longer instructions fail more often: every step has to finish.
 
 ## Repository map
 
 ```text
-README.md             Problem, parallel approaches, quick start
-LICENSE               MIT for project code; external data keeps its own terms
-.gitignore            Keep environments, large resources, and runtime output local
-.env.example          Portable runtime configuration
-docs/                 Problem, architecture, data, evaluation, selected figures
-approaches/           Doh's MTR selection track
-sim/                  Current application, parser, scene metadata, tests, review subset
+README.md             This page
+LICENSE               MIT for the project's code; external data keeps its own terms (docs/DATA.md)
+.env.example          Settings
+docs/                 Problem, architecture, data and licenses, evaluation
+approaches/           The MTR selection approach: where it lives and how the two relate
+sim/                  The program: server, planner engine, page, parser, tools, tests, review subset
+evaluation/doplan/    The doPlan evaluation: code, report, sets as ids, result summaries
 ```
 
-ECE191 · Group 4 · Yushan Xian and Hyungjun Doh.
+Place names: OpenStreetMap data © OpenStreetMap contributors, ODbL 1.0. Maps and recordings: nuPlan, not included.
