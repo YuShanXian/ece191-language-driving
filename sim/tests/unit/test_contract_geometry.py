@@ -58,9 +58,17 @@ class ContractGeometryTests(unittest.TestCase):
         self.assertTrue(plan['stages'][0]['stop_at_end'])
         self.assertEqual(plan['stages'][0]['travel_distance_m'], 30)
 
-    def test_unsupported_condition_is_not_erased(self):
-        value = {**stage('turn_right'), 'constraints': ['Only when the signal is green']}
-        self.assertEqual(normalize({'stages': [value]})['stages'][0]['constraints'], value['constraints'])
+    def test_condition_is_noted_or_kept_never_silently_erased(self):
+        # Since v49 the language policy sorts conditions. One on signal colour is dropped with a note on the step,
+        # because the simulator has no signal colours (v40 kept it and held the step). One the policy has no rule
+        # for stays on the step and holds it.
+        signal = normalize({'stages': [{**stage('turn_right'), 'constraints': ['Only when the signal is green']}]})['stages'][0]
+        self.assertEqual(signal['constraints'], [])
+        self.assertTrue(any('Only when the signal is green' in note for note in signal['notes']))
+        other = {**stage('turn_right'), 'constraints': ['Only when the moon is full']}
+        kept = normalize({'stages': [other]})['stages'][0]
+        self.assertEqual(kept['constraints'], other['constraints'])
+        self.assertTrue(kept.get('held_reason'))
 
     def test_geometry_rejects_corner_and_reversal(self):
         self.assertTrue(validate_path([[0, 0], [10, 0], [20, 0]])[0])

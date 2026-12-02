@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Camera,MIN_ZOOM,MAX_ZOOM} from '../web/camera.js';
+const W=1000,H=530,near=(a,b)=>a.forEach((x,i)=>assert(Math.abs(x-b[i])<1e-9,`${a} vs ${b}`));
+test('follow keeps the car at the screen center',()=>{const c=new Camera();c.sync([50,-20]);near(c.toScreen([50,-20],W,H),[W/2,H/2]);});
+test('screen and world conversions are inverse',()=>{const c=new Camera();c.center=[3,9];c.zoom=2.5;near(c.toScreen(c.toWorld(123,45,W,H),W,H),[123,45]);});
+test('dragging moves the content with the pointer and leaves follow',()=>{const c=new Camera();c.sync([10,10]);const before=c.toScreen([10,10],W,H);c.pan(80,-30,W,H);assert.equal(c.follow,false);near(c.toScreen([10,10],W,H),[before[0]+80,before[1]-30]);c.sync([99,99]);near(c.toScreen([10,10],W,H),[before[0]+80,before[1]-30]);});
+test('free-view zoom keeps the point under the cursor fixed',()=>{const c=new Camera();c.pan(10,10,W,H);const p=c.toWorld(700,120,W,H);c.zoomAt(1.7,700,120,W,H);near(c.toWorld(700,120,W,H),p);});
+test('zooming while following keeps the car centered and stays in follow',()=>{const c=new Camera();c.sync([5,6]);c.zoomAt(2,900,20,W,H);assert.equal(c.follow,true);near(c.toScreen([5,6],W,H),[W/2,H/2]);});
+test('zoom is clamped at both ends',()=>{const c=new Camera();c.zoomAt(1e6,0,0,W,H);assert.equal(c.zoom,MAX_ZOOM);c.zoomAt(1e-6,0,0,W,H);assert.equal(c.zoom,MIN_ZOOM);});
+test('recenter restores follow and keeps zoom',()=>{const c=new Camera();c.zoom=3;c.pan(5,5,W,H);c.recenter([7,8]);assert.equal(c.follow,true);assert.equal(c.zoom,3);near(c.toScreen([7,8],W,H),[W/2,H/2]);});
+// v53: the overview of the key destinations
+const far=[[-2000,-3000],[1500,2500],[0,0]],inside=(c,p,m)=>{const [x,y]=c.toScreen(p,W,H);assert(x>=m-1e-6&&x<=W-m+1e-6&&y>=m-1e-6&&y<=H-m+1e-6,`${p} at ${x},${y}`);};
+test('overview shows every point inside the margin and leaves follow',()=>{const c=new Camera();c.sync([0,0]);c.overview(far,W,H,46);assert.equal(c.follow,false);assert(c.zoom<MIN_ZOOM);far.forEach(p=>inside(c,p,46));});
+test('follow after an overview returns to the zoom in use before it',()=>{const c=new Camera();c.zoom=1.5;c.overview(far,W,H);c.recenter([7,8]);assert.equal(c.follow,true);assert.equal(c.zoom,1.5);near(c.toScreen([7,8],W,H),[W/2,H/2]);});
+test('a second overview keeps the first zoom to return to',()=>{const c=new Camera();c.zoom=2;c.overview(far,W,H);c.overview(far,W,H);c.recenter([0,0]);assert.equal(c.zoom,2);});
+test('from an overview the hand zoom only comes back in, and the hand limit holds again above it',()=>{const c=new Camera();c.overview(far,W,H);const z=c.zoom;c.zoomAt(.5,10,10,W,H);assert.equal(c.zoom,z);c.zoomAt(1e3,10,10,W,H);c.zoomAt(1e-6,10,10,W,H);assert.equal(c.zoom,MIN_ZOOM);});
+test('zooming in closer than before by hand is kept when following again',()=>{const c=new Camera();c.zoom=1;c.overview(far,W,H);c.zoomAt(1e3,10,10,W,H);c.zoomAt(.5,10,10,W,H);const z=c.zoom;assert(z>1);c.recenter([0,0]);assert.equal(c.zoom,z);});
+test('a later recenter without an overview keeps the zoom',()=>{const c=new Camera();c.zoom=1;c.overview(far,W,H);c.recenter([0,0]);c.zoomAt(.5,10,10,W,H);c.pan(3,3,W,H);c.recenter([0,0]);assert.equal(c.zoom,.5);});
+test('an overview with room kept at the top holds every point below it and uses the height that is left',()=>{const c=new Camera();c.sync([0,0]);c.overview(far,W,H,46,72);const ys=far.map(p=>c.toScreen(p,W,H)[1]),xs=far.map(p=>c.toScreen(p,W,H)[0]);assert(Math.min(...ys)>=72-1e-6&&Math.max(...ys)<=H-46+1e-6);assert(Math.min(...xs)>=46-1e-6&&Math.max(...xs)<=W-46+1e-6);assert(Math.abs(Math.min(...ys)-72)<1e-6||Math.abs(Math.min(...xs)-46)<1e-6,'the points fill the free area one way');});
+test('an overview of nothing changes nothing',()=>{const c=new Camera();c.overview([],W,H);assert.equal(c.follow,true);assert.equal(c.zoom,1);assert.equal(c.before,null);});

@@ -1,0 +1,26 @@
+{
+ "turn-prepare": {
+  "xy": [
+   48.25735508753194,
+   533.5841981782687
+  ],
+  "heading": -1.5894763666243692,
+  "node_id": "L67730",
+  "speed": 0,
+  "test_start": "turn-prepare",
+  "test_label": "Scene 01: middle lane; left needs two changes, right needs three",
+  "target_speed_mps": 5.555555555555555
+ },
+ "straight-prepare": {
+  "xy": [
+   -72.50357559273843,
+   375.8056811711601
+  ],
+  "heading": -0.0317705008255224,
+  "node_id": "L67791",
+  "speed": 0,
+  "test_start": "straight-prepare",
+  "test_label": "Scene 01: turn-only lane; straight needs one change",
+  "target_speed_mps": 5.555555555555555
+ }
+}
